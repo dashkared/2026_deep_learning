@@ -3,6 +3,8 @@
 /cs231n/datasets/cifar-10-batches-py
 /cs231n/__pycache__
 /cs231n/classifiers/__pycache__
+/cs231n/im2col_cython.c
+/cs231n/im2col_cython.cpython-313-darwin.so
 /.DS_Store
 .DS_Store
 tests.ipynb

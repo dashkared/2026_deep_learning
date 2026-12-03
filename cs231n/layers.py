@@ -528,11 +528,31 @@ def conv_backward_naive(dout, cache):
     - dw: Gradient with respect to w
     - db: Gradient with respect to b
     """
-    dx, dw, db = None, None, None
+    x, w, b, conv_param = cache
+    dw = np.zeros_like(w)
+    pad = conv_param['pad']
+    x_padded = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad)), mode='constant')
+    dx_padded = np.zeros_like(x_padded)
+    dx, db = None, None
     ###########################################################################
     # TODO: Implement the convolutional backward pass.                        #
     ###########################################################################
-
+    db = np.sum(dout, axis=(0, 2, 3)) # shape (F,)
+    for n in range(dout.shape[0]):
+        for f in range(dout.shape[1]):
+            for i in range(dout.shape[2]):
+                for j in range(dout.shape[3]):
+                    h_start = i * conv_param['stride']
+                    h_end = h_start + w.shape[2]
+                    w_start = j * conv_param['stride']
+                    w_end = w_start + w.shape[3]
+                    x_slice = x_padded[n, :, h_start:h_end, w_start:w_end]
+                    dw[f] += x_slice * dout[n, f, i, j]
+                    dx_padded[n, :, h_start:h_end, w_start:w_end] += w[f] * dout[n, f, i, j]
+    if pad > 0:
+        dx = dx_padded[:, :, pad:-pad, pad:-pad]
+    else:
+        dx = dx_padded
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
@@ -564,7 +584,24 @@ def max_pool_forward_naive(x, pool_param):
     ###########################################################################
     # TODO: Implement the max-pooling forward pass                            #
     ###########################################################################
-
+    N, C, H, W = x.shape
+    pool_height = pool_param['pool_height']
+    pool_width = pool_param['pool_width']
+    stride = pool_param['stride']
+    H_out = 1 + (H - pool_height) // stride
+    W_out = 1 + (W - pool_width) // stride
+    out = np.zeros((N, C, H_out, W_out), dtype=x.dtype)
+    
+    for n in range(N):
+        for c in range(C):
+            for i in range(H_out):
+                for j in range(W_out):
+                    h_start = i * stride
+                    h_end = h_start + pool_height
+                    w_start = j * stride
+                    w_end = w_start + pool_width
+                    x_slice = x[n, c, h_start:h_end, w_start:w_end]
+                    out[n, c, i, j] = np.max(x_slice)
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
@@ -587,7 +624,27 @@ def max_pool_backward_naive(dout, cache):
     ###########################################################################
     # TODO: Implement the max-pooling backward pass                           #
     ###########################################################################
-
+    x, pool_param = cache
+    height = pool_param['pool_height']
+    width = pool_param['pool_width']
+    stride = pool_param['stride']
+    dx = np.zeros_like(x, dtype=x.dtype)
+    H_out = 1 + (x.shape[2] - height) // stride
+    W_out = 1 + (x.shape[3] - width) // stride
+    N, C, H, W = x.shape
+    
+    for n in range(N):
+        for c in range(C):
+            for i in range(H_out):
+                for j in range(W_out):
+                    h_start = i * stride
+                    h_end = h_start + height
+                    w_start = j * stride
+                    w_end = w_start + width
+                    x_slice = x[n, c, h_start:h_end, w_start:w_end]
+                    max_val = np.max(x_slice)
+                    dx[n, c, h_start:h_end, w_start:w_end] += (x_slice == max_val) * dout[n, c, i, j]
+    
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
